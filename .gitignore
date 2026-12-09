@@ -1,0 +1,27 @@
+# =====================================================================
+# Solo se versionan las carpetas 01 a 05 del proyecto.
+# Todo lo demás de la raíz (MCP, referencias, notas, configuración
+# local) se ignora.
+# =====================================================================
+/*
+!/.gitignore
+!/.gitattributes
+!/01. UML/
+!/02. MER/
+!/03. BDD/
+!/04. PROTOTIPO/
+!/05. DOCUMENTACIÓN/
+
+# Respaldos automáticos de PowerDesigner
+*.oob
+*.pjb
+*.cdb
+*.ldb
+*.pdb
+*.eab
+
+# Temporales de Office, Java y Python
+~$*
+*.tmp
+target/
+__pycache__/

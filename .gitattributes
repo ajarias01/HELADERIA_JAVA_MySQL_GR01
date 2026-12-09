@@ -1,0 +1,9 @@
+# Modelos PowerDesigner y documentos: no convertir finales de línea
+*.oom -text
+*.eam -text
+*.prj -text
+*.cdm -text
+*.ldm -text
+*.pdm -text
+*.docx binary
+*.png binary
