@@ -1,0 +1,56 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<fmt:setLocale value="es_EC"/>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:set var="s" value="${sessionScope.sesion}"/>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${titulo}"/> · Heladería Master Monster</title>
+    <link rel="stylesheet" href="${ctx}/css/estilos.css">
+    <script src="${ctx}/js/validaciones.js" defer></script>
+</head>
+<body>
+<header class="barra">
+    <a class="marca" href="${ctx}/inicio"> Master Monster <span>· SGHM</span></a>
+    <div class="usuario">
+        <span>👤 <c:out value="${s.nombre}"/> (<c:out value="${s.login}"/>)</span>
+        <form method="post" action="${ctx}/logout">
+            <input type="hidden" name="csrf" value="${sessionScope.csrf}">
+            <button class="btn-salir" type="submit">Salir</button>
+        </form>
+    </div>
+</header>
+<c:if test="${empty sessionScope.claveTemporal}">
+<nav class="menu" aria-label="Menú principal">
+    <c:forEach items="${s.menu}" var="grupo">
+        <details>
+            <summary><c:out value="${grupo.key}"/></summary>
+            <ul>
+                <c:forEach items="${grupo.value}" var="op">
+                    <li>
+                        <c:choose>
+                            <c:when test="${op.disponible()}"><a href="${ctx}/${op.url}"><c:out value="${op.descripcion}"/></a></c:when>
+                            <c:otherwise><span title="Se construye en la siguiente iteración"><c:out value="${op.descripcion}"/> <small>(próximamente)</small></span></c:otherwise>
+                        </c:choose>
+                    </li>
+                </c:forEach>
+            </ul>
+        </details>
+    </c:forEach>
+</nav>
+</c:if>
+<main>
+<c:if test="${not empty sessionScope.aviso}">
+    <div class="aviso" role="status"><c:out value="${sessionScope.aviso}"/></div>
+    <c:remove var="aviso" scope="session"/>
+</c:if>
+<c:if test="${not empty errores}">
+    <div class="errores" role="alert">
+        <strong>Revise los datos:</strong>
+        <ul><c:forEach items="${errores}" var="e"><li><c:out value="${e}"/></li></c:forEach></ul>
+    </div>
+</c:if>
