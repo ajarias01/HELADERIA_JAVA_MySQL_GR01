@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RF-REP-001 Reporte de pedidos por fechas (solo pedidos activos) -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="pedidos" pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="802" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="28"
+              whenNoDataType="NoDataSection">
+    <style name="base" isDefault="true" fontName="SansSerif" fontSize="9"/>
+    <style name="fila" mode="Transparent">
+        <conditionalStyle>
+            <conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+            <style mode="Opaque" backcolor="#FDF1EA"/>
+        </conditionalStyle>
+    </style>
+
+    <parameter name="rango" class="java.lang.String"/>
+    <parameter name="generadoPor" class="java.lang.String"/>
+    <parameter name="generado" class="java.lang.String"/>
+
+    <field name="numero" class="java.lang.Integer"/>
+    <field name="fecha" class="java.lang.String"/>
+    <field name="cliente" class="java.lang.String"/>
+    <field name="sabor" class="java.lang.String"/>
+    <field name="cono" class="java.lang.String"/>
+    <field name="complementos" class="java.lang.String"/>
+    <field name="vendedor" class="java.lang.String"/>
+    <field name="subtotal" class="java.math.BigDecimal"/>
+    <field name="iva" class="java.math.BigDecimal"/>
+    <field name="total" class="java.math.BigDecimal"/>
+
+    <variable name="sumSubtotal" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{subtotal}]]></variableExpression>
+    </variable>
+    <variable name="sumIva" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{iva}]]></variableExpression>
+    </variable>
+    <variable name="sumTotal" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{total}]]></variableExpression>
+    </variable>
+    <variable name="cuenta" class="java.lang.Integer" calculation="Count">
+        <variableExpression><![CDATA[$F{numero}]]></variableExpression>
+    </variable>
+
+    <title>
+        <band height="62">
+            <staticText>
+                <reportElement x="0" y="0" width="500" height="26" forecolor="#C2335F"/>
+                <textElement verticalAlignment="Middle"><font size="18" isBold="true"/></textElement>
+                <text><![CDATA[Heladería Master Monster]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="26" width="500" height="18"/>
+                <textElement verticalAlignment="Middle"><font size="13" isBold="true"/></textElement>
+                <text><![CDATA[Reporte de pedidos por fechas]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="44" width="500" height="14" forecolor="#6F6A75"/>
+                <textFieldExpression><![CDATA[$P{rango} + "  ·  Solo pedidos activos"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="502" y="26" width="300" height="14" forecolor="#6F6A75"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Generado: " + $P{generado}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="502" y="40" width="300" height="14" forecolor="#6F6A75"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Por: " + $P{generadoPor}]]></textFieldExpression>
+            </textField>
+            <line>
+                <reportElement x="0" y="60" width="802" height="1" forecolor="#E84A7F"/>
+            </line>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="20">
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="0" y="0" width="40" height="20"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[N.º]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="40" y="0" width="85" height="20"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Fecha]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="125" y="0" width="150" height="20"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Cliente]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="275" y="0" width="80" height="20"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Sabor]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="355" y="0" width="70" height="20"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Cono]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="425" y="0" width="150" height="20"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Complementos]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="575" y="0" width="70" height="20"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Vendedor]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="645" y="0" width="52" height="20"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Subtotal]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="697" y="0" width="45" height="20"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[IVA]]></text></staticText>
+            <staticText><reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="742" y="0" width="60" height="20"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Total]]></text></staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="18">
+            <textField><reportElement style="fila" stretchType="RelativeToBandHeight" x="0" y="0" width="40" height="18"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{numero}]]></textFieldExpression></textField>
+            <textField><reportElement style="fila" stretchType="RelativeToBandHeight" x="40" y="0" width="85" height="18"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{fecha}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement style="fila" stretchType="RelativeToTallestObject" x="125" y="0" width="150" height="18"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{cliente}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement style="fila" stretchType="RelativeToTallestObject" x="275" y="0" width="80" height="18"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{sabor}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement style="fila" stretchType="RelativeToTallestObject" x="355" y="0" width="70" height="18"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{cono}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement style="fila" stretchType="RelativeToTallestObject" x="425" y="0" width="150" height="18"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{complementos}]]></textFieldExpression></textField>
+            <textField isStretchWithOverflow="true"><reportElement style="fila" stretchType="RelativeToTallestObject" x="575" y="0" width="70" height="18"/><box leftPadding="4" rightPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{vendedor}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement style="fila" stretchType="RelativeToBandHeight" x="645" y="0" width="52" height="18"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{subtotal}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement style="fila" stretchType="RelativeToBandHeight" x="697" y="0" width="45" height="18"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{iva}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement style="fila" stretchType="RelativeToBandHeight" x="742" y="0" width="60" height="18"/><box leftPadding="4" rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{total}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="18">
+            <line><reportElement x="0" y="0" width="802" height="1" forecolor="#EAD9CF"/></line>
+            <staticText><reportElement x="0" y="3" width="400" height="14" forecolor="#6F6A75"/><text><![CDATA[Heladería Master Monster · Sistema de Gestión (SGHM)]]></text></staticText>
+            <textField>
+                <reportElement x="602" y="3" width="150" height="14" forecolor="#6F6A75"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de"]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="754" y="3" width="48" height="14" forecolor="#6F6A75"/>
+                <box leftPadding="3"/><textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <summary>
+        <band height="64">
+            <line><reportElement x="0" y="4" width="802" height="1" forecolor="#E84A7F"/></line>
+            <textField>
+                <reportElement x="0" y="10" width="400" height="18"/>
+                <textElement verticalAlignment="Middle"><font size="10" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA["Total de pedidos: " + $V{cuenta}]]></textFieldExpression>
+            </textField>
+            <staticText><reportElement x="560" y="10" width="85" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[Subtotal (USD):]]></text></staticText>
+            <textField pattern="#,##0.00"><reportElement x="645" y="10" width="157" height="16"/><box rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$V{sumSubtotal}]]></textFieldExpression></textField>
+            <staticText><reportElement x="560" y="26" width="85" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font isBold="true"/></textElement><text><![CDATA[IVA (USD):]]></text></staticText>
+            <textField pattern="#,##0.00"><reportElement x="645" y="26" width="157" height="16"/><box rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$V{sumIva}]]></textFieldExpression></textField>
+            <staticText><reportElement x="560" y="42" width="85" height="18" forecolor="#C2335F"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="11" isBold="true"/></textElement><text><![CDATA[TOTAL (USD):]]></text></staticText>
+            <textField pattern="#,##0.00"><reportElement x="645" y="42" width="157" height="18" forecolor="#C2335F"/><box rightPadding="4"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="11" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{sumTotal}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+
+    <noData>
+        <band height="90">
+            <staticText>
+                <reportElement x="0" y="0" width="500" height="26" forecolor="#C2335F"/>
+                <textElement verticalAlignment="Middle"><font size="18" isBold="true"/></textElement>
+                <text><![CDATA[Heladería Master Monster]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="26" width="500" height="18"/>
+                <textElement verticalAlignment="Middle"><font size="13" isBold="true"/></textElement>
+                <text><![CDATA[Reporte de pedidos por fechas]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="44" width="500" height="14" forecolor="#6F6A75"/>
+                <textFieldExpression><![CDATA[$P{rango}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="0" y="66" width="500" height="20"/>
+                <textElement verticalAlignment="Middle"><font size="11" isBold="true"/></textElement>
+                <text><![CDATA[Sin registros en el rango seleccionado.]]></text>
+            </staticText>
+        </band>
+    </noData>
+</jasperReport>

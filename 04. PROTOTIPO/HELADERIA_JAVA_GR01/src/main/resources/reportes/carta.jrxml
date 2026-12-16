@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- RF-REP-003 Carta vigente: sabores, tipos de cono y complementos ACTIVOS con su precio -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="carta" pageWidth="595" pageHeight="842"
+              columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="28"
+              whenNoDataType="NoDataSection">
+    <style name="base" isDefault="true" fontName="SansSerif" fontSize="10"/>
+    <style name="fila" mode="Transparent">
+        <conditionalStyle>
+            <conditionExpression><![CDATA[$V{seccion_COUNT} % 2 == 0]]></conditionExpression>
+            <style mode="Opaque" backcolor="#FDF1EA"/>
+        </conditionalStyle>
+    </style>
+
+    <parameter name="generadoPor" class="java.lang.String"/>
+    <parameter name="generado" class="java.lang.String"/>
+
+    <field name="seccion" class="java.lang.String"/>
+    <field name="codigo" class="java.lang.String"/>
+    <field name="descripcion" class="java.lang.String"/>
+    <field name="precio" class="java.math.BigDecimal"/>
+
+    <group name="seccion" keepTogether="true">
+        <groupExpression><![CDATA[$F{seccion}]]></groupExpression>
+        <groupHeader>
+            <band height="40">
+                <textField>
+                    <reportElement mode="Opaque" backcolor="#E84A7F" forecolor="#FFFFFF" x="0" y="14" width="555" height="22"/>
+                    <box leftPadding="8"/>
+                    <textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA[$F{seccion}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupHeader>
+        <groupFooter><band height="6"/></groupFooter>
+    </group>
+
+    <title>
+        <band height="62">
+            <staticText>
+                <reportElement x="0" y="0" width="340" height="26" forecolor="#C2335F"/>
+                <textElement verticalAlignment="Middle"><font size="18" isBold="true"/></textElement>
+                <text><![CDATA[Heladería Master Monster]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="26" width="340" height="18"/>
+                <textElement verticalAlignment="Middle"><font size="13" isBold="true"/></textElement>
+                <text><![CDATA[Carta vigente]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="44" width="340" height="14" forecolor="#6F6A75"/>
+                <text><![CDATA[Solo productos activos · Precios en dólares (sin IVA)]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="345" y="26" width="210" height="14" forecolor="#6F6A75"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Generado: " + $P{generado}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="345" y="40" width="210" height="14" forecolor="#6F6A75"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Por: " + $P{generadoPor}]]></textFieldExpression>
+            </textField>
+            <line><reportElement x="0" y="60" width="555" height="1" forecolor="#E84A7F"/></line>
+        </band>
+    </title>
+
+    <detail>
+        <band height="20">
+            <textField><reportElement style="fila" stretchType="RelativeToBandHeight" x="0" y="0" width="80" height="20"/><box leftPadding="8"/><textElement verticalAlignment="Middle"><font isBold="true"/></textElement><textFieldExpression><![CDATA[$F{codigo}]]></textFieldExpression></textField>
+            <textField><reportElement style="fila" stretchType="RelativeToBandHeight" x="80" y="0" width="355" height="20"/><box leftPadding="4"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{descripcion}]]></textFieldExpression></textField>
+            <textField pattern="$ #,##0.00"><reportElement style="fila" stretchType="RelativeToBandHeight" x="435" y="0" width="120" height="20"/><box rightPadding="8"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{precio}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="18">
+            <line><reportElement x="0" y="0" width="555" height="1" forecolor="#EAD9CF"/></line>
+            <staticText><reportElement x="0" y="3" width="320" height="14" forecolor="#6F6A75"/><textElement><font size="9"/></textElement><text><![CDATA[Heladería Master Monster · Sistema de Gestión (SGHM)]]></text></staticText>
+            <textField>
+                <reportElement x="355" y="3" width="150" height="14" forecolor="#6F6A75"/>
+                <textElement textAlignment="Right"><font size="9"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER} + " de"]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement x="507" y="3" width="48" height="14" forecolor="#6F6A75"/>
+                <box leftPadding="3"/><textElement><font size="9"/></textElement>
+                <textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <noData>
+        <band height="90">
+            <staticText>
+                <reportElement x="0" y="0" width="400" height="26" forecolor="#C2335F"/>
+                <textElement verticalAlignment="Middle"><font size="18" isBold="true"/></textElement>
+                <text><![CDATA[Heladería Master Monster]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="26" width="400" height="18"/>
+                <textElement verticalAlignment="Middle"><font size="13" isBold="true"/></textElement>
+                <text><![CDATA[Carta vigente]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="56" width="500" height="20"/>
+                <textElement verticalAlignment="Middle"><font size="11" isBold="true"/></textElement>
+                <text><![CDATA[Sin registros: no hay productos activos en la carta.]]></text>
+            </staticText>
+        </band>
+    </noData>
+</jasperReport>
