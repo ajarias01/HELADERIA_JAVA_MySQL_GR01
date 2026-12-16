@@ -25,6 +25,18 @@
             <artifactId>mariadb-java-client</artifactId>
             <version>3.5.1</version>
         </dependency>
+        <!-- Reportes en PDF (ERS: JasperReports 6.21.x) -->
+        <dependency>
+            <groupId>net.sf.jasperreports</groupId>
+            <artifactId>jasperreports</artifactId>
+            <version>6.21.3</version>
+        </dependency>
+        <!-- Compilador de las plantillas .jrxml -->
+        <dependency>
+            <groupId>org.eclipse.jdt</groupId>
+            <artifactId>ecj</artifactId>
+            <version>3.21.0</version>
+        </dependency>
     </dependencies>
     
     <build>
