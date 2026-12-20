@@ -30,11 +30,17 @@
         <details>
             <summary><c:out value="${grupo.key}"/></summary>
             <ul>
+                <c:set var="seccion" value=""/>
                 <c:forEach items="${grupo.value}" var="op">
+                    <c:if test="${op.categoria != seccion}">
+                        <li class="cat"><c:out value="${op.categoria}"/></li>
+                        <c:set var="seccion" value="${op.categoria}"/>
+                    </c:if>
                     <li>
                         <c:choose>
-                            <c:when test="${op.disponible()}"><a href="${ctx}/${op.url}"><c:out value="${op.descripcion}"/></a></c:when>
-                            <c:otherwise><span title="Se construye en la siguiente iteración"><c:out value="${op.descripcion}"/> <small>(próximamente)</small></span></c:otherwise>
+                            <c:when test="${op.disponible()}"><a href="${ctx}/${op.url}"><c:out value="${op.descripcion}"/>
+                                <c:if test="${op.enConstruccion}"><small>(en construcción)</small></c:if></a></c:when>
+                            <c:otherwise><span><c:out value="${op.descripcion}"/></span></c:otherwise>
                         </c:choose>
                     </li>
                 </c:forEach>

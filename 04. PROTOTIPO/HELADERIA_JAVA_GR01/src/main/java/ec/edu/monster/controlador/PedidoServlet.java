@@ -40,7 +40,7 @@ public class PedidoServlet extends HttpServlet {
                     resp.sendError(HttpServletResponse.SC_FORBIDDEN);
                     return;
                 }
-                formulario(req, resp, Vista.param(req, "cedula"), List.of());
+                formulario(req, resp, Vista.param(req, "cliente"), List.of());
             } else if (req.getParameter("ver") != null) {
                 resumen(req, resp, s);
             } else {
@@ -87,15 +87,15 @@ public class PedidoServlet extends HttpServlet {
 
     private void registrar(HttpServletRequest req, HttpServletResponse resp, SesionAcceso s)
             throws ServletException, IOException, SQLException {
-        String cedula = Vista.param(req, "cedula");
+        String cliente = Vista.param(req, "cliente");
         String sabor = Vista.param(req, "sabor");
         String cono = Vista.param(req, "cono");
         String[] marcados = req.getParameterValues("complementos");
         List<String> comps = marcados == null ? List.of() : Arrays.asList(marcados);
 
         List<String> errores = new ArrayList<>();
-        if (!Validaciones.cedula(cedula)) {
-            errores.add("Identifique primero al cliente con una cédula válida.");
+        if (!cliente.matches("CLI-\\d{6}")) {
+            errores.add("Seleccione primero al cliente.");
         }
         // RN-005: exactamente un sabor y un cono
         if (!Validaciones.codigoCarta(sabor)) {
@@ -109,7 +109,7 @@ public class PedidoServlet extends HttpServlet {
         }
         if (errores.isEmpty()) {
             try {
-                int numero = pedidos.registrar(cedula, sabor, cono, comps, s.login());
+                int numero = pedidos.registrar(cliente, sabor, cono, comps, s.login());
                 Vista.avisar(req, "Pedido N.º " + numero + " registrado correctamente.");
                 Vista.redirigir(req, resp, "pedidos?ver=" + numero);
                 return;
@@ -120,25 +120,26 @@ public class PedidoServlet extends HttpServlet {
         req.setAttribute("selSabor", sabor);
         req.setAttribute("selCono", cono);
         req.setAttribute("selComp", new HashSet<>(comps));
-        formulario(req, resp, cedula, errores);
+        formulario(req, resp, cliente, errores);
     }
 
-    private void formulario(HttpServletRequest req, HttpServletResponse resp, String cedula, List<String> errores)
+    private void formulario(HttpServletRequest req, HttpServletResponse resp, String codigoCliente, List<String> errores)
             throws ServletException, IOException, SQLException {
         List<String> lista = new ArrayList<>(errores);
-        req.setAttribute("cedula", cedula);
+        req.setAttribute("codigoCliente", codigoCliente);
         if (req.getAttribute("selComp") == null) {
             req.setAttribute("selComp", java.util.Set.of());
         }
-        if (!cedula.isEmpty()) {
-            if (!Validaciones.cedula(cedula)) {
-                lista.add("La cédula " + cedula + " no es válida.");
+        if (!codigoCliente.isEmpty()) {
+            if (!codigoCliente.matches("CLI-\\d{6}")) {
+                lista.add("El cliente seleccionado no es válido.");
             } else {
-                clientes.buscar(cedula).ifPresentOrElse(
+                clientes.buscar(codigoCliente).ifPresentOrElse(
                         c -> req.setAttribute(c.activo() ? "cliente" : "clienteInactivo", c),
                         () -> req.setAttribute("clienteNoExiste", true));
             }
         }
+        req.setAttribute("clientes", clientes.activos());
         req.setAttribute("sabores", carta.sabores());
         req.setAttribute("conos", carta.tiposCono());
         req.setAttribute("complementos", carta.complementos());
@@ -172,16 +173,16 @@ public class PedidoServlet extends HttpServlet {
             desde = hasta;
             hasta = t;
         }
-        String cedula = Vista.param(req, "cedula");
+        String cliente = Vista.param(req, "cliente");
         String estado = Vista.param(req, "estado");
         if (!estado.matches("[AI]?")) {
             estado = "";
         }
-        var lista = pedidos.buscar(desde, hasta, cedula.matches("\\d{10}") ? cedula : null, estado,
+        var lista = pedidos.buscar(desde, hasta, cliente, estado,
                 s.administrador() ? null : s.login());
         req.setAttribute("desde", desde);
         req.setAttribute("hasta", hasta);
-        req.setAttribute("cedula", cedula);
+        req.setAttribute("cliente", cliente);
         req.setAttribute("estado", estado);
         req.setAttribute("lista", lista);
         req.setAttribute("filtros", req.getQueryString() == null ? "" : req.getQueryString());

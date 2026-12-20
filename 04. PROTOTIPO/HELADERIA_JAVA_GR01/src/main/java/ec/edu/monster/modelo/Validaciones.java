@@ -8,6 +8,11 @@ public final class Validaciones {
     private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[A-Za-z]{2,}$");
     private static final Pattern DESCRIPCION = Pattern.compile("^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .,'&()\\-]{2,50}$");
     private static final Pattern PRECIO = Pattern.compile("^\\d{1,4}([.,]\\d{1,2})?$");
+    private static final Pattern LOGIN = Pattern.compile("^[A-Za-z0-9._-]{3,64}$");
+    private static final Pattern CODIGO_PERFIL = Pattern.compile("^[A-Z0-9]{8}$");
+    private static final Pattern CODIGO_DEPARTAMENTO = Pattern.compile("^[A-Z]{3}$");
+    private static final Pattern CODIGO_CARGO = Pattern.compile("^[A-Z0-9]{3}$");
+    private static final Pattern PASAPORTE = Pattern.compile("^[A-Za-z0-9]{5,15}$");
     private static final Pattern CODIGO_CARTA = Pattern.compile("^[A-Z]{3}$");
 
     private Validaciones() {
@@ -86,5 +91,47 @@ public final class Validaciones {
     /** Descripción de un producto de la carta: 2 a 50 caracteres. */
     public static boolean descripcionProducto(String valor) {
         return valor != null && DESCRIPCION.matcher(valor.trim()).matches();
+    }
+
+    /** RN-019 / RN-023: login de 3 a 64 caracteres (letras, números, punto, guion y guion bajo). */
+    public static boolean login(String valor) {
+        return valor != null && LOGIN.matcher(valor).matches();
+    }
+
+    /** Pie de firma del usuario: obligatorio, hasta 100 caracteres y sin caracteres de control. */
+    public static boolean pieFirma(String valor) {
+        return valor != null && valor.trim().length() >= 2 && valor.length() <= 100
+                && valor.chars().noneMatch(Character::isISOControl);
+    }
+
+    /** Código de perfil: 8 caracteres entre letras mayúsculas y dígitos (ADMIN001). */
+    public static boolean codigoPerfil(String valor) {
+        return valor != null && CODIGO_PERFIL.matcher(valor).matches();
+    }
+
+    /** Texto libre corto (descripciones, observaciones): sin caracteres de control. */
+    public static boolean textoLibre(String valor, int min, int max) {
+        return valor != null && valor.trim().length() >= min && valor.length() <= max
+                && valor.chars().noneMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r');
+    }
+
+    /** Código de departamento: 3 letras mayúsculas. */
+    public static boolean codigoDepartamento(String valor) {
+        return valor != null && CODIGO_DEPARTAMENTO.matcher(valor).matches();
+    }
+
+    /** Código de cargo: 3 caracteres entre letras mayúsculas y dígitos (001, GER). */
+    public static boolean codigoCargo(String valor) {
+        return valor != null && CODIGO_CARGO.matcher(valor).matches();
+    }
+
+    /** Pasaporte o identificación extranjera: 5 a 15 letras y números. */
+    public static boolean pasaporte(String valor) {
+        return valor != null && PASAPORTE.matcher(valor).matches();
+    }
+
+    /** Descripción de departamento o cargo: 2 a 50 caracteres (el ancho de la columna). */
+    public static boolean descripcionCorta(String valor) {
+        return textoLibre(valor, 2, 50);
     }
 }

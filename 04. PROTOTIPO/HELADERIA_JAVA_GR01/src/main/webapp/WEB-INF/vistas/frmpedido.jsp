@@ -3,49 +3,53 @@
 <%@ include file="plantilla/cabecera.jspf" %>
 <h1>Registrar pedido</h1>
 
-<%-- Paso 1: identificar al cliente (RF-CLI-001) --%>
+<%-- Paso 1: elegir al cliente de la lista --%>
 <div class="tarjeta">
     <h2>1. Cliente</h2>
-    <form method="get" action="${ctx}/pedidos" data-valida-cedula>
+    <form method="get" action="${ctx}/pedidos">
         <input type="hidden" name="nuevo" value="">
         <div class="fila">
-            <div><label for="cedula">Cédula del cliente</label>
-                <input type="text" id="cedula" name="cedula" maxlength="10" inputmode="numeric" pattern="\d{10}" required
-                       value="<c:out value='${cedula}'/>"></div>
-            <button class="btn sec" type="submit">Buscar</button>
+            <div style="flex:1 1 220px"><label for="buscaCliente">Filtrar la lista</label>
+                <input type="search" id="buscaCliente" placeholder="Nombre, apellido o documento…" data-filtra-select="cliente" autocomplete="off"></div>
+            <div style="flex:2 1 360px"><label for="cliente">Cliente</label>
+                <select id="cliente" name="cliente" onchange="this.form.submit()">
+                    <option value="">— Seleccione un cliente —</option>
+                    <c:forEach items="${clientes}" var="c">
+                        <option value="${c.codigo}" ${c.codigo == codigoCliente ? 'selected' : ''}><c:out value="${c.apellidos}"/> <c:out value="${c.nombres}"/> · ${c.documento()}</option>
+                    </c:forEach>
+                </select></div>
+            <button class="btn sec" type="submit">Seleccionar</button>
+            <a class="btn menta" href="${ctx}/clientes?nuevo&amp;volver=pedido">+ Cliente nuevo</a>
         </div>
     </form>
     <c:if test="${not empty cliente}">
         <div class="cliente" style="margin-top:1rem">
-            <img src="${ctx}/foto/${cliente.foto}" alt="Foto de ${cliente.nombres}">
+            <img src="${ctx}/foto/${cliente.foto}" alt="Foto de ${cliente.nombres}" onerror="this.onerror=null;this.src='${ctx}/img/default.png'">
             <div>
-                <strong><c:out value="${cliente.nombreCompleto()}"/></strong><br>
-                <span class="ayuda">C.I. ${cliente.cedula} · <c:out value="${cliente.email}"/></span><br>
-                <c:if test="${s.puede('2B1')}"><a href="${ctx}/clientes?cedula=${cliente.cedula}">Editar datos</a></c:if>
+                <strong><c:out value="${cliente.nombreCompleto()}"/></strong> <span class="ayuda">${cliente.codigo}</span><br>
+                <span class="ayuda">${cliente.documento()} · <c:out value="${cliente.email}"/></span><br>
+                <c:if test="${s.puede('2B1')}"><a href="${ctx}/clientes?editar=${cliente.codigo}">Editar datos</a></c:if>
             </div>
         </div>
     </c:if>
     <c:if test="${not empty clienteInactivo}">
         <div class="cliente" style="margin-top:1rem">
-            <img src="${ctx}/foto/${clienteInactivo.foto}" alt="">
+            <img src="${ctx}/foto/${clienteInactivo.foto}" alt="" onerror="this.onerror=null;this.src='${ctx}/img/default.png'">
             <div>
                 <strong><c:out value="${clienteInactivo.nombreCompleto()}"/></strong> <span class="etiqueta I">Inactivo</span><br>
                 <span class="ayuda">Un cliente inactivo no puede registrar pedidos nuevos.</span><br>
-                <c:if test="${s.puede('2B1')}"><a href="${ctx}/clientes?cedula=${clienteInactivo.cedula}">Abrir ficha para reactivarlo</a></c:if>
+                <c:if test="${s.puede('2B1')}"><a href="${ctx}/clientes?editar=${clienteInactivo.codigo}">Abrir ficha para reactivarlo</a></c:if>
             </div>
         </div>
     </c:if>
-    <c:if test="${clienteNoExiste}">
-        <p style="margin-top:1rem">No hay un cliente con la cédula <strong>${cedula}</strong>.
-            <a class="btn chico menta" href="${ctx}/clientes?cedula=${cedula}&amp;volver=pedido">Registrarlo ahora</a></p>
-    </c:if>
+    <c:if test="${clienteNoExiste}"><p style="margin-top:1rem">El cliente seleccionado no existe.</p></c:if>
 </div>
 
 <c:if test="${not empty cliente}">
 <form id="frmPedido" method="post" action="${ctx}/pedidos" data-iva="${tarifaIva}" novalidate>
     <input type="hidden" name="csrf" value="${sessionScope.csrf}">
     <input type="hidden" name="accion" value="registrar">
-    <input type="hidden" name="cedula" value="${cliente.cedula}">
+    <input type="hidden" name="cliente" value="${cliente.codigo}">
 
     <div class="rejilla" style="grid-template-columns: minmax(0,2fr) minmax(260px,1fr); align-items:start">
         <div>

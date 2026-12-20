@@ -38,7 +38,40 @@ public class AutenticacionBD {
             Map.entry("4B3", "complementos"),
             Map.entry("2R1", "reporte?tipo=pedidos"),
             Map.entry("2R2", "reporte?tipo=ventas"),
-            Map.entry("4R1", "reporte?tipo=carta"));
+            Map.entry("4R1", "reporte?tipo=carta"),
+            Map.entry("3B2", "usuarios"),
+            Map.entry("3B3", "perfiles"),
+            Map.entry("3B4", "opciones"),
+            Map.entry("3P2", "asignacion"),
+            Map.entry("3P3", "perfiles?opciones"),
+            Map.entry("1B1", "departamentos"),
+            Map.entry("1B2", "cargos"),
+            Map.entry("1B3", "persona"),
+            Map.entry("1P1", "construccion?op=1P1"),
+            Map.entry("1R1", "construccion?op=1R1"),
+            Map.entry("3R1", "construccion?op=3R1"),
+            Map.entry("4P1", "construccion?op=4P1"));
+
+    /** Opciones cuya pantalla es todavía la plantilla genérica «en construcción». */
+    public static final Set<String> EN_CONSTRUCCION = Set.of("1P1", "1R1", "3R1", "4P1");
+
+    /** ¿La opción tiene su pantalla terminada? */
+    public static boolean implementada(String opcion) {
+        return RUTAS.containsKey(opcion) && !EN_CONSTRUCCION.contains(opcion);
+    }
+
+    /** RN-018: solo ADMIN001 accede a estas opciones, aunque otro perfil las tenga asignadas en la base. */
+    private static final Set<String> SOLO_ADMINISTRADOR = Set.of("3B2", "3P2");
+
+    /** Ruta de la opción, o null si todavía no está construida. */
+    public static String rutaDe(String opcion) {
+        return RUTAS.get(opcion);
+    }
+
+    /** Olvida los intentos fallidos acumulados (al reactivar o restablecer la clave de un usuario). */
+    public static void reiniciarIntentos(String login) {
+        INTENTOS.remove(login);
+    }
 
     public Resultado autenticar(String login, String clave) throws SQLException {
         String sql = "SELECT XEUSU_PASWD, XEUSU_SALT, XEEST_CODIGO, XEUSU_FECCRE, XEUSU_FECMOD "
@@ -113,15 +146,41 @@ public class AutenticacionBD {
                 + "JOIN xeoxp_opcpe x ON x.XEPER_CODIGO = a.XEPER_CODIGO AND x.XEOXP_FECRET IS NULL "
                 + "JOIN xeopc_opcio o ON o.XEOPC_CODIGO = x.XEOPC_CODIGO "
                 + "JOIN xesis_siste s ON s.XESIS_CODIGO = o.XESIS_CODIGO "
-                + "WHERE u.XEUSU_LOGIN = ? ORDER BY s.XESIS_CODIGO, o.XEOPC_CODIGO";
+                + "WHERE u.XEUSU_LOGIN = ? "
+                + "ORDER BY s.XESIS_CODIGO, FIELD(SUBSTRING(o.XEOPC_CODIGO, 2, 1), 'B', 'R', 'P'), o.XEOPC_CODIGO";
         Set<String> opciones = new LinkedHashSet<>();
         Map<String, List<ItemMenu>> menu = new LinkedHashMap<>();
         for (String[] f : ConexionBD.consultar(sql,
                 rs -> new String[]{rs.getString(2), rs.getString(3), rs.getString(4)}, login)) {
+            if (!admin && SOLO_ADMINISTRADOR.contains(f[1])) {
+                continue;
+            }
             opciones.add(f[1]);
             menu.computeIfAbsent(f[0], k -> new ArrayList<>())
-                    .add(new ItemMenu(f[1], f[2], RUTAS.get(f[1])));
+                    .add(new ItemMenu(f[1], f[2], RUTAS.get(f[1]), Categoria.de(f[1]).descripcion(),
+                            EN_CONSTRUCCION.contains(f[1])));
         }
         return new SesionAcceso(login, nombre, admin, Set.copyOf(opciones), menu);
+    }
+
+    /**
+     * Vuelve a leer del servidor lo que puede haber cambiado mientras el usuario trabaja
+     * (estado de la cuenta, perfiles y opciones).
+     *
+     * @return la sesión actualizada, o null si la cuenta ya no está activa
+     */
+    public SesionAcceso refrescar(String login) throws SQLException {
+        List<String> estado = ConexionBD.consultar("SELECT XEEST_CODIGO FROM xeusu_usuar WHERE XEUSU_LOGIN = ?",
+                rs -> rs.getString(1), login);
+        if (estado.isEmpty() || !"A".equals(estado.get(0))) {
+            return null;
+        }
+        return cargarSesion(login);
+    }
+
+    /** Marca de la última modificación de la clave: si cambia, las sesiones abiertas dejan de ser válidas. */
+    public LocalDateTime versionClave(String login) throws SQLException {
+        return ConexionBD.consultar("SELECT XEUSU_FECMOD FROM xeusu_usuar WHERE XEUSU_LOGIN = ?",
+                rs -> rs.getObject(1, LocalDateTime.class), login).stream().findFirst().orElse(null);
     }
 }

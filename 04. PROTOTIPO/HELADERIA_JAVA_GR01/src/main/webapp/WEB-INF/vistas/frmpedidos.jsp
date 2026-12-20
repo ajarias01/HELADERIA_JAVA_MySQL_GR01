@@ -7,8 +7,8 @@
     <div class="fila">
         <div><label for="desde">Desde</label><input type="date" id="desde" name="desde" value="${desde}"></div>
         <div><label for="hasta">Hasta</label><input type="date" id="hasta" name="hasta" value="${hasta}"></div>
-        <div><label for="cedula">Cédula del cliente</label>
-            <input type="text" id="cedula" name="cedula" maxlength="10" inputmode="numeric" value="<c:out value='${cedula}'/>"></div>
+        <div><label for="cliente">Cliente <span class="ayuda">(nombre o documento)</span></label>
+            <input type="text" id="cliente" name="cliente" maxlength="60" value="<c:out value='${cliente}'/>"></div>
         <div><label for="estado">Estado</label>
             <select id="estado" name="estado">
                 <option value="">Todos</option>
@@ -34,7 +34,7 @@
                         <tr>
                             <td>${p.codigo}</td>
                             <td>${p.fechaTexto()}</td>
-                            <td><c:out value="${p.cliente}"/><br><span class="ayuda">${p.cedula}</span></td>
+                            <td><c:out value="${p.cliente}"/><br><span class="ayuda">${p.documento}</span></td>
                             <td><c:out value="${p.sabor}"/> · cono <c:out value="${p.tipoCono}"/></td>
                             <td><c:out value="${p.usuario}"/></td>
                             <td class="num">$ <fmt:formatNumber value="${p.total}" minFractionDigits="2"/></td>

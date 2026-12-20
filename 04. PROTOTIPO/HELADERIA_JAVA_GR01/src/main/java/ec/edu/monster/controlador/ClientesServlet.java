@@ -4,6 +4,7 @@ import ec.edu.monster.modelo.CatalogoClientes;
 import ec.edu.monster.modelo.Cliente;
 import ec.edu.monster.modelo.Configuracion;
 import ec.edu.monster.modelo.ReglaNegocioException;
+import ec.edu.monster.modelo.TipoDocumento;
 import ec.edu.monster.modelo.Validaciones;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.MultipartConfig;
@@ -22,7 +23,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** CU-12 Gestionar clientes (DS_ECUD_12): GET /clientes?cedula, POST /clientes (multipart). */
+/**
+ * CU-12 Gestionar clientes (ECUD-12). Siempre se muestran todos los clientes; la búsqueda solo filtra.
+ * GET /clientes?doc=&nombre=&estado= | ?nuevo | ?editar=CLI-000001      POST accion=guardar (multipart) | estado
+ */
 @WebServlet("/clientes")
 @MultipartConfig(maxFileSize = 10 * 1024 * 1024, maxRequestSize = 12 * 1024 * 1024)
 public class ClientesServlet extends HttpServlet {
@@ -31,47 +35,63 @@ public class ClientesServlet extends HttpServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String cedula = Vista.param(req, "cedula");
-        String apellido = Vista.param(req, "apellido");
-        req.setAttribute("volver", Vista.param(req, "volver"));
         try {
-            if (!cedula.isEmpty()) {
-                req.setAttribute("cedula", cedula);
-                if (!Validaciones.cedula(cedula)) {
-                    req.setAttribute("errores", List.of("La cédula " + cedula + " no es válida."));
+            req.setAttribute("volver", Vista.param(req, "volver"));
+            String editar = Vista.param(req, "editar");
+            if (!editar.isEmpty()) {
+                Optional<Cliente> c = editar.matches("CLI-\\d{6}") ? clientes.buscar(editar) : Optional.empty();
+                if (c.isPresent()) {
+                    req.setAttribute("cliente", c.get());
                 } else {
-                    Optional<Cliente> c = clientes.buscar(cedula);
-                    if (c.isPresent()) {
-                        req.setAttribute("cliente", c.get());
-                    } else {
-                        req.setAttribute("nuevo", true);
-                    }
+                    req.setAttribute("errores", List.of("El cliente «" + editar + "» no existe."));
                 }
-            } else if (!apellido.isEmpty()) {
-                req.setAttribute("apellido", apellido);
-                req.setAttribute("lista", clientes.buscarPorApellido(apellido));
+            } else if (req.getParameter("nuevo") != null) {
+                req.setAttribute("nuevo", true);
             }
+            mostrar(req, resp, Vista.param(req, "doc"), Vista.param(req, "nombre"), Vista.param(req, "estado"));
         } catch (SQLException e) {
             throw Vista.errorBD(e);
         }
-        Vista.mostrar(req, resp, "frmclientes");
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        if ("estado".equals(req.getParameter("accion"))) {
-            cambiarEstado(req, resp);
-            return;
+        try {
+            if ("estado".equals(req.getParameter("accion"))) {
+                cambiarEstado(req, resp);
+            } else {
+                guardar(req, resp);
+            }
+        } catch (SQLException e) {
+            throw Vista.errorBD(e);
         }
-        String cedula = Vista.param(req, "cedula");
+    }
+
+    // ---------------------------------------------------------------- guardar
+
+    private void guardar(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException, SQLException {
+        boolean nuevo = "true".equals(req.getParameter("esNuevo"));
+        String codigo = Vista.param(req, "codigo");
+        String tipo = Vista.param(req, "tipoDocumento");
+        String numero = Vista.param(req, "numeroDocumento").toUpperCase();
         String nombres = Validaciones.limpiar(req.getParameter("nombres"));
         String apellidos = Validaciones.limpiar(req.getParameter("apellidos"));
         String email = Vista.param(req, "email").toLowerCase();
         String volver = Vista.param(req, "volver");
 
         List<String> errores = new ArrayList<>();
-        if (!Validaciones.cedula(cedula)) {
-            errores.add("La cédula no es válida (10 dígitos, provincia 01-24 y dígito verificador).");
+        TipoDocumento td = TipoDocumento.de(tipo);
+        if (td == null) {
+            errores.add("Seleccione el tipo de documento.");
+        } else if (td != TipoDocumento.NINGUNO) {
+            String problema = td.validar(numero);
+            if (problema != null) {
+                errores.add(problema);
+            }
+        }
+        if (td == TipoDocumento.NINGUNO) {
+            numero = "";
         }
         if (!Validaciones.nombre(nombres)) {
             errores.add("Los nombres son obligatorios: solo letras y espacios, de 2 a 60 caracteres.");
@@ -92,77 +112,89 @@ public class ClientesServlet extends HttpServlet {
             }
         }
 
-        try {
-            Optional<Cliente> existente = Validaciones.cedula(cedula) ? clientes.buscar(cedula) : Optional.empty();
-            if (existente.isEmpty() && !traeFoto) {
-                errores.add("La fotografía es obligatoria al registrar un cliente nuevo.");
+        Optional<Cliente> existente = Optional.empty();
+        if (!nuevo) {
+            existente = codigo.matches("CLI-\\d{6}") ? clientes.buscar(codigo) : Optional.empty();
+            if (existente.isEmpty()) {
+                errores.add("El cliente ya no existe.");
             }
-            Cliente enviado = new Cliente(cedula, nombres, apellidos, email,
-                    existente.map(Cliente::foto).orElse("default.png"),
-                    existente.map(Cliente::estado).orElse("A"));
-            if (!errores.isEmpty()) {
-                req.setAttribute("errores", errores);
-                req.setAttribute("cedula", cedula);
-                req.setAttribute("volver", volver);
-                req.setAttribute("cliente", enviado);
-                req.setAttribute("nuevo", existente.isEmpty());
-                Vista.mostrar(req, resp, "frmclientes");
-                return;
-            }
+        } else if (!traeFoto) {
+            errores.add("La fotografía es obligatoria al registrar un cliente nuevo.");
+        }
+        String fotoActual = existente.map(Cliente::foto).orElse("default.png");
+        String estado = existente.map(Cliente::estado).orElse("A");
+        String tipoGuardado = td == null ? TipoDocumento.NINGUNO.codigo() : td.codigo();
 
-            String nombreFoto = enviado.foto();
+        if (errores.isEmpty()) {
+            String nombreFoto = fotoActual;
             Path archivo = null;
             if (traeFoto) {
-                nombreFoto = Imagenes.guardar(foto, Configuracion.carpetaFotos(), cedula);
+                nombreFoto = Imagenes.guardar(foto, Configuracion.carpetaFotos(), nuevo ? "CLI" : codigo);
                 archivo = Configuracion.carpetaFotos().resolve(nombreFoto);
             }
-            Cliente c = new Cliente(cedula, nombres, apellidos, email, nombreFoto, existente.map(Cliente::estado).orElse("A"));
+            Cliente c = new Cliente(codigo, tipoGuardado, numero, nombres, apellidos, email, nombreFoto, estado);
             try {
-                if (existente.isPresent()) {
-                    clientes.actualizar(c);
+                String codigoFinal = codigo;
+                if (nuevo) {
+                    codigoFinal = clientes.crear(c);
+                    Vista.avisar(req, "Cliente registrado con el código " + codigoFinal + ".");
                 } else {
-                    clientes.registrar(c);
+                    clientes.actualizar(c);
+                    Vista.avisar(req, "Cliente actualizado.");
                 }
-            } catch (SQLException | ReglaNegocioException e) {
+                if (traeFoto && !fotoActual.equals("default.png")) {
+                    Files.deleteIfExists(Configuracion.carpetaFotos().resolve(fotoActual));
+                }
+                if ("pedido".equals(volver)) {
+                    Vista.redirigir(req, resp, "pedidos?nuevo&cliente=" + URLEncoder.encode(codigoFinal, StandardCharsets.UTF_8));
+                } else {
+                    Vista.redirigir(req, resp, "clientes");
+                }
+                return;
+            } catch (ReglaNegocioException e) {
+                errores.add(e.getMessage());
+                if (archivo != null) {
+                    Files.deleteIfExists(archivo);
+                }
+            } catch (SQLException e) {
                 if (archivo != null) {
                     Files.deleteIfExists(archivo);
                 }
                 throw e;
             }
-            Vista.avisar(req, existente.isPresent() ? "Cliente actualizado." : "Cliente registrado.");
-            if ("pedido".equals(volver)) {
-                Vista.redirigir(req, resp, "pedidos?nuevo&cedula=" + URLEncoder.encode(cedula, StandardCharsets.UTF_8));
-            } else {
-                Vista.redirigir(req, resp, "clientes?cedula=" + URLEncoder.encode(cedula, StandardCharsets.UTF_8));
-            }
-        } catch (ReglaNegocioException e) {
-            req.setAttribute("errores", List.of(e.getMessage()));
-            req.setAttribute("cedula", cedula);
-            Vista.mostrar(req, resp, "frmclientes");
-        } catch (SQLException e) {
-            throw Vista.errorBD(e);
         }
+        req.setAttribute("errores", errores);
+        req.setAttribute("nuevo", nuevo);
+        req.setAttribute("volver", volver);
+        req.setAttribute("cliente", new Cliente(codigo, tipoGuardado, numero, nombres, apellidos, email, fotoActual, estado));
+        mostrar(req, resp, "", "", "");
     }
 
-    /** ECUD-12 flujo alterno 3: inactivar o reactivar sin borrar el registro. */
-    private void cambiarEstado(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    /** ECUD-12 flujo alterno: inactivar o reactivar sin borrar el registro. */
+    private void cambiarEstado(HttpServletRequest req, HttpServletResponse resp) throws IOException, SQLException {
         if (!Vista.sesion(req).puede("2B1")) {
             resp.sendError(HttpServletResponse.SC_FORBIDDEN, "Su perfil no puede inactivar clientes.");
             return;
         }
-        String cedula = Vista.param(req, "cedula");
+        String codigo = Vista.param(req, "codigo");
         String estado = Vista.param(req, "estado");
-        if (!Validaciones.cedula(cedula) || !(estado.equals("A") || estado.equals("I"))) {
+        if (!codigo.matches("CLI-\\d{6}") || !(estado.equals("A") || estado.equals("I"))) {
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
             return;
         }
-        try {
-            if (clientes.cambiarEstado(cedula, estado)) {
-                Vista.avisar(req, estado.equals("I") ? "Cliente inactivado." : "Cliente reactivado.");
-            }
-        } catch (SQLException e) {
-            throw Vista.errorBD(e);
+        if (clientes.cambiarEstado(codigo, estado)) {
+            Vista.avisar(req, estado.equals("I") ? "Cliente " + codigo + " inactivado." : "Cliente " + codigo + " reactivado.");
         }
-        Vista.redirigir(req, resp, "clientes?cedula=" + cedula);
+        Vista.redirigir(req, resp, "clientes");
+    }
+
+    private void mostrar(HttpServletRequest req, HttpServletResponse resp, String doc, String nombre, String estado)
+            throws ServletException, IOException, SQLException {
+        req.setAttribute("doc", doc);
+        req.setAttribute("nombre", nombre);
+        req.setAttribute("estado", estado.matches("[AI]?") ? estado : "");
+        req.setAttribute("lista", clientes.listar(doc, nombre, estado));
+        req.setAttribute("tiposDocumento", TipoDocumento.opciones());
+        Vista.mostrar(req, resp, "frmclientes");
     }
 }

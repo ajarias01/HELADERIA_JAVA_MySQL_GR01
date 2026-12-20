@@ -70,6 +70,8 @@ public class AccesoServlet extends HttpServlet {
                     req.changeSessionId(); // evita fijación de sesión
                     s.setAttribute("sesion", autenticacion.cargarSesion(login));
                     s.setAttribute("csrf", Seguridad.token());
+                    s.setAttribute("versionClave", autenticacion.versionClave(login));
+                    s.setAttribute("verificadoEn", System.currentTimeMillis());
                     s.setMaxInactiveInterval(20 * 60);
                     if (r == AutenticacionBD.Resultado.CLAVE_TEMPORAL) {
                         s.setAttribute("claveTemporal", Boolean.TRUE);

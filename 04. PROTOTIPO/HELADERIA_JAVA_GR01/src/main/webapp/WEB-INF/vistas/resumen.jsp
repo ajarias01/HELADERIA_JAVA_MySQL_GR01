@@ -11,7 +11,7 @@
             <img src="${ctx}/foto/${r.cliente.foto}" alt="Foto del cliente">
             <div>
                 <strong><c:out value="${r.cliente.nombreCompleto()}"/></strong><br>
-                <span class="ayuda">C.I. ${r.cliente.cedula} · <c:out value="${r.cliente.email}"/></span><br>
+                <span class="ayuda">${r.cliente.documento()} · <c:out value="${r.cliente.email}"/></span><br>
                 <span class="ayuda">${p.fechaTexto()} · Atendido por <c:out value="${p.usuario}"/></span>
             </div>
         </div>
@@ -51,7 +51,7 @@
         </table>
         <div class="no-imprimir" style="display:grid; gap:.5rem; margin-top:1rem">
             <c:if test="${s.puede('2P1')}"><a class="btn" href="${ctx}/pedidos?nuevo">Nuevo pedido</a></c:if>
-            <c:if test="${s.puede('2P1')}"><a class="btn sec" href="${ctx}/pedidos?nuevo&amp;cedula=${r.cliente.cedula}">Otro pedido para este cliente</a></c:if>
+            <c:if test="${s.puede('2P1')}"><a class="btn sec" href="${ctx}/pedidos?nuevo&amp;cliente=${r.cliente.codigo}">Otro pedido para este cliente</a></c:if>
             <c:if test="${s.puede('2P2')}"><a class="btn sec" href="${ctx}/pedidos">Ver pedidos</a></c:if>
             <button class="btn sec" type="button" onclick="window.print()">Imprimir</button>
         </div>

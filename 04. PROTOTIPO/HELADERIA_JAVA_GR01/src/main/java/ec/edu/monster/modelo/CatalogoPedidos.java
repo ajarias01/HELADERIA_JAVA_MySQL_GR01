@@ -23,7 +23,7 @@ public class CatalogoPedidos {
      *
      * @return número del pedido generado
      */
-    public int registrar(String cedula, String sabor, String cono, List<String> complementos, String login)
+    public int registrar(String cliente, String sabor, String cono, List<String> complementos, String login)
             throws SQLException, ReglaNegocioException {
         // RN-006: sin complementos repetidos
         Set<String> unicos = new LinkedHashSet<>(complementos);
@@ -33,7 +33,7 @@ public class CatalogoPedidos {
         try (Connection cn = ConexionBD.obtener()) {
             cn.setAutoCommit(false);
             try {
-                if (!existe(cn, "SELECT 1 FROM vecli_clien WHERE VECLI_CEDULA = ? AND XEEST_CODIGO = 'A'", cedula)) {
+                if (!existe(cn, "SELECT 1 FROM vecli_clien WHERE VECLI_CODIGO = ? AND XEEST_CODIGO = 'A'", cliente)) {
                     throw new ReglaNegocioException("El cliente no está registrado o se encuentra inactivo.");
                 }
                 BigDecimal precioSabor = precioActivo(cn, "hesab_sabor", "HESAB", sabor)
@@ -49,10 +49,10 @@ public class CatalogoPedidos {
 
                 int codigo;
                 try (PreparedStatement ps = cn.prepareStatement(
-                        "INSERT INTO veped_pedid (VECLI_CEDULA, HESAB_CODIGO, HETCO_CODIGO, XEUSU_LOGIN, VEPED_FECHA, "
+                        "INSERT INTO veped_pedid (VECLI_CODIGO, HESAB_CODIGO, HETCO_CODIGO, XEUSU_LOGIN, VEPED_FECHA, "
                         + "VEPED_PRESAB, VEPED_PRECON, VEPED_SUBTOT, VEPED_IVA, VEPED_TOTAL, XEEST_CODIGO) "
                         + "VALUES (?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, 'A')", Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setString(1, cedula);
+                    ps.setString(1, cliente);
                     ps.setString(2, sabor);
                     ps.setString(3, cono);
                     ps.setString(4, login);
@@ -109,24 +109,25 @@ public class CatalogoPedidos {
 
     /** RF-PED-003: resumen con cliente, sabor, cono y complementos con los precios cobrados. */
     public Optional<ResumenPedido> obtener(int codigo) throws SQLException {
-        String sql = "SELECT p.VEPED_CODIGO, p.VECLI_CEDULA, p.XEUSU_LOGIN, p.VEPED_FECHA, p.VEPED_PRESAB, p.VEPED_PRECON, "
+        String sql = "SELECT p.VEPED_CODIGO, p.XEUSU_LOGIN, p.VEPED_FECHA, p.VEPED_PRESAB, p.VEPED_PRECON, "
                 + "p.VEPED_SUBTOT, p.VEPED_IVA, p.VEPED_TOTAL, p.XEEST_CODIGO, "
-                + "c.VECLI_NOMBRE, c.VECLI_APELLI, c.VECLI_EMAIL, c.VECLI_FOTO, c.XEEST_CODIGO, "
+                + "c.VECLI_CODIGO, c.VECLI_TIPDOC, c.VECLI_NUMDOC, c.VECLI_NOMBRE, c.VECLI_APELLI, c.VECLI_EMAIL, c.VECLI_FOTO, c.XEEST_CODIGO, "
                 + "s.HESAB_CODIGO, s.HESAB_DESCRI, s.HESAB_PRECIO, s.HESAB_IMAGEN, s.XEEST_CODIGO, "
                 + "t.HETCO_CODIGO, t.HETCO_DESCRI, t.HETCO_PRECIO, t.HETCO_IMAGEN, t.XEEST_CODIGO "
                 + "FROM veped_pedid p "
-                + "JOIN vecli_clien c ON c.VECLI_CEDULA = p.VECLI_CEDULA "
+                + "JOIN vecli_clien c ON c.VECLI_CODIGO = p.VECLI_CODIGO "
                 + "JOIN hesab_sabor s ON s.HESAB_CODIGO = p.HESAB_CODIGO "
                 + "JOIN hetco_tipco t ON t.HETCO_CODIGO = p.HETCO_CODIGO "
                 + "WHERE p.VEPED_CODIGO = ?";
         List<ResumenPedido> r = ConexionBD.consultar(sql, rs -> {
-            Cliente cli = new Cliente(rs.getString(2), rs.getString(11), rs.getString(12), rs.getString(13), rs.getString(14), rs.getString(15));
-            Sabor sab = new Sabor(rs.getString(16), rs.getString(17), rs.getBigDecimal(18), rs.getString(19), rs.getString(20));
-            TipoCono con = new TipoCono(rs.getString(21), rs.getString(22), rs.getBigDecimal(23), rs.getString(24), rs.getString(25));
-            Pedido ped = new Pedido(rs.getInt(1), cli.cedula(), cli.nombreCompleto(), sab.descripcion(), con.descripcion(),
-                    rs.getString(3), rs.getObject(4, LocalDateTime.class),
-                    rs.getBigDecimal(7), rs.getBigDecimal(8), rs.getBigDecimal(9), rs.getString(10));
-            return new ResumenPedido(ped, cli, sab, rs.getBigDecimal(5), con, rs.getBigDecimal(6), List.of());
+            Cliente cli = new Cliente(rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
+                    rs.getString(14), rs.getString(15), rs.getString(16), rs.getString(17));
+            Sabor sab = new Sabor(rs.getString(18), rs.getString(19), rs.getBigDecimal(20), rs.getString(21), rs.getString(22));
+            TipoCono con = new TipoCono(rs.getString(23), rs.getString(24), rs.getBigDecimal(25), rs.getString(26), rs.getString(27));
+            Pedido ped = new Pedido(rs.getInt(1), cli.documento(), cli.nombreCompleto(), sab.descripcion(), con.descripcion(),
+                    rs.getString(2), rs.getObject(3, LocalDateTime.class),
+                    rs.getBigDecimal(6), rs.getBigDecimal(7), rs.getBigDecimal(8), rs.getString(9));
+            return new ResumenPedido(ped, cli, sab, rs.getBigDecimal(4), con, rs.getBigDecimal(5), List.of());
         }, codigo);
         if (r.isEmpty()) {
             return Optional.empty();
@@ -147,23 +148,25 @@ public class CatalogoPedidos {
      * RF-PED-004. Si login no es null solo devuelve los pedidos de ese vendedor.
      * estado: "A", "I" o vacío para todos.
      */
-    public List<Pedido> buscar(LocalDate desde, LocalDate hasta, String cedula, String estado, String login)
+    public List<Pedido> buscar(LocalDate desde, LocalDate hasta, String cliente, String estado, String login)
             throws SQLException {
         StringBuilder sql = new StringBuilder(
-                "SELECT p.VEPED_CODIGO, p.VECLI_CEDULA, CONCAT(c.VECLI_NOMBRE, ' ', c.VECLI_APELLI), "
+                "SELECT p.VEPED_CODIGO, COALESCE(c.VECLI_NUMDOC, 'Sin documento'), CONCAT(c.VECLI_NOMBRE, ' ', c.VECLI_APELLI), "
                 + "s.HESAB_DESCRI, t.HETCO_DESCRI, p.XEUSU_LOGIN, p.VEPED_FECHA, "
                 + "p.VEPED_SUBTOT, p.VEPED_IVA, p.VEPED_TOTAL, p.XEEST_CODIGO "
                 + "FROM veped_pedid p "
-                + "JOIN vecli_clien c ON c.VECLI_CEDULA = p.VECLI_CEDULA "
+                + "JOIN vecli_clien c ON c.VECLI_CODIGO = p.VECLI_CODIGO "
                 + "JOIN hesab_sabor s ON s.HESAB_CODIGO = p.HESAB_CODIGO "
                 + "JOIN hetco_tipco t ON t.HETCO_CODIGO = p.HETCO_CODIGO "
                 + "WHERE p.VEPED_FECHA >= ? AND p.VEPED_FECHA < ? ");
         List<Object> params = new ArrayList<>();
         params.add(desde.atStartOfDay());
         params.add(hasta.plusDays(1).atStartOfDay());
-        if (cedula != null && !cedula.isBlank()) {
-            sql.append("AND p.VECLI_CEDULA = ? ");
-            params.add(cedula);
+        if (cliente != null && !cliente.isBlank()) {
+            sql.append("AND (CONCAT(c.VECLI_NOMBRE, ' ', c.VECLI_APELLI) LIKE ? OR c.VECLI_NUMDOC LIKE ? OR c.VECLI_CODIGO = ?) ");
+            params.add("%" + cliente.trim() + "%");
+            params.add("%" + cliente.trim() + "%");
+            params.add(cliente.trim());
         }
         if (estado != null && !estado.isBlank()) {
             sql.append("AND p.XEEST_CODIGO = ? ");
@@ -190,14 +193,14 @@ public class CatalogoPedidos {
     /** RF-REP-001: pedidos ACTIVOS del rango, con sus complementos en una sola celda. */
     public List<java.util.Map<String, ?>> datosPedidos(LocalDate desde, LocalDate hasta) throws SQLException {
         return ConexionBD.consultar(
-                "SELECT p.VEPED_CODIGO, p.VEPED_FECHA, CONCAT(c.VECLI_NOMBRE, ' ', c.VECLI_APELLI, ' (', p.VECLI_CEDULA, ')'), "
+                "SELECT p.VEPED_CODIGO, p.VEPED_FECHA, CONCAT(c.VECLI_NOMBRE, ' ', c.VECLI_APELLI, ' (', COALESCE(c.VECLI_NUMDOC, 'sin documento'), ')'), "
                 + "s.HESAB_DESCRI, t.HETCO_DESCRI, "
                 + "COALESCE((SELECT GROUP_CONCAT(m.HECOM_DESCRI ORDER BY m.HECOM_DESCRI SEPARATOR ', ') "
                 + "FROM vedpc_detco d JOIN hecom_compl m ON m.HECOM_CODIGO = d.HECOM_CODIGO "
                 + "WHERE d.VEPED_CODIGO = p.VEPED_CODIGO), 'Ninguno'), "
                 + "p.XEUSU_LOGIN, p.VEPED_SUBTOT, p.VEPED_IVA, p.VEPED_TOTAL "
                 + "FROM veped_pedid p "
-                + "JOIN vecli_clien c ON c.VECLI_CEDULA = p.VECLI_CEDULA "
+                + "JOIN vecli_clien c ON c.VECLI_CODIGO = p.VECLI_CODIGO "
                 + "JOIN hesab_sabor s ON s.HESAB_CODIGO = p.HESAB_CODIGO "
                 + "JOIN hetco_tipco t ON t.HETCO_CODIGO = p.HETCO_CODIGO "
                 + "WHERE p.XEEST_CODIGO = 'A' AND p.VEPED_FECHA >= ? AND p.VEPED_FECHA < ? "

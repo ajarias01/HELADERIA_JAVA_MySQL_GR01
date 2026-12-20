@@ -13,6 +13,29 @@ function cedulaValida(cedula) {
     return (10 - (suma % 10)) % 10 === parseInt(cedula[9], 10);
 }
 
+/** Valida el número según el tipo de documento: C cédula, P pasaporte, N sin documento. Devuelve el error o null. */
+function validarDocumento(tipo, numero) {
+    if (tipo === 'C') return cedulaValida(numero) ? null : 'La cédula no es válida (10 dígitos, provincia 01-24 y dígito verificador).';
+    if (tipo === 'P') return /^[A-Za-z0-9]{5,15}$/.test(numero) ? null : 'El pasaporte debe tener de 5 a 15 letras o números.';
+    return null;
+}
+
+/** Muestra u oculta el campo de número según el tipo de documento elegido en el listbox. */
+function enlazarDocumento(form) {
+    var tipo = form.querySelector('[name=tipoDocumento]'), bloque = form.querySelector('#bloqueNumero');
+    var num = form.querySelector('[name=numeroDocumento]'), ayuda = form.querySelector('#ayudaNumero');
+    if (!tipo || !bloque) return;
+    function actualizar() {
+        bloque.style.display = tipo.value === 'N' ? 'none' : '';
+        if (tipo.value === 'N') num.value = '';
+        ayuda.textContent = tipo.value === 'C' ? '10 dígitos.' : (tipo.value === 'P' ? '5 a 15 letras o números.' : '');
+        num.maxLength = tipo.value === 'C' ? 10 : 15;
+        num.inputMode = tipo.value === 'C' ? 'numeric' : 'text';
+    }
+    tipo.addEventListener('change', actualizar);
+    actualizar();
+}
+
 /** Muestra los errores agrupados en la parte superior del formulario. */
 function mostrarErrores(form, errores) {
     let caja = form.querySelector('.errores-js');
@@ -56,10 +79,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const f = inputFoto.files[0];
             if (f && vista) vista.src = URL.createObjectURL(f);
         });
+        enlazarDocumento(fc);
         fc.addEventListener('submit', ev => {
             const errores = [];
             const soloLetras = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]{2,60}$/;
-            if (!cedulaValida(fc.cedula.value.trim())) errores.push('La cédula no es válida.');
+            const d = validarDocumento(fc.tipoDocumento.value, fc.numeroDocumento.value.trim());
+            if (d) errores.push(d);
             if (!soloLetras.test(fc.nombres.value.trim())) errores.push('Nombres: solo letras y espacios, de 2 a 60 caracteres.');
             if (!soloLetras.test(fc.apellidos.value.trim())) errores.push('Apellidos: solo letras y espacios, de 2 a 60 caracteres.');
             if (!/^[\w.+-]+@[\w-]+(\.[\w-]+)*\.[A-Za-z]{2,}$/.test(fc.email.value.trim())) errores.push('El correo electrónico no es válido.');
@@ -70,6 +95,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!mostrarErrores(fc, errores)) ev.preventDefault();
         });
     }
+
+    /* --- Filtro de una lista desplegable (elegir el cliente de un pedido) --- */
+    document.querySelectorAll('[data-filtra-select]').forEach(caja => {
+        const sel = document.getElementById(caja.dataset.filtraSelect);
+        const todas = Array.from(sel.options).map(o => ({valor: o.value, texto: o.textContent, elegida: o.selected}));
+        caja.addEventListener('input', () => {
+            const q = caja.value.trim().toLowerCase();
+            const actual = sel.value;
+            sel.innerHTML = '';
+            todas.filter(o => o.valor === '' || o.texto.toLowerCase().includes(q)).forEach(o => {
+                const op = new Option(o.texto, o.valor, false, o.valor === actual);
+                sel.add(op);
+            });
+        });
+    });
 
     /* --- Formulario de pedido: totales en vivo (RF-PED-002 paso 5) --- */
     const fp = document.getElementById('frmPedido');

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public record Pedido(int codigo, String cedula, String cliente, String sabor, String tipoCono,
+public record Pedido(int codigo, String documento, String cliente, String sabor, String tipoCono,
         String usuario, LocalDateTime fecha, BigDecimal subtotal, BigDecimal iva,
         BigDecimal total, String estado) {
 

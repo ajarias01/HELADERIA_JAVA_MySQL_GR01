@@ -46,6 +46,8 @@ public class ClaveServlet extends HttpServlet {
             try {
                 if (usuarios.cambiarClave(Vista.sesion(req).login(), actual, nueva)) {
                     req.getSession().removeAttribute("claveTemporal");
+                    req.getSession().setAttribute("versionClave",
+                            new ec.edu.monster.modelo.AutenticacionBD().versionClave(Vista.sesion(req).login()));
                     Vista.avisar(req, "Clave actualizada correctamente.");
                     Vista.redirigir(req, resp, "inicio");
                     return;
