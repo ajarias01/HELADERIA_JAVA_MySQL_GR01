@@ -19,10 +19,21 @@ import java.util.Map;
 @WebServlet("/construccion")
 public class EnConstruccionServlet extends HttpServlet {
 
+    private static final Map<String, String> ARCHIVO = Map.of(
+            "exportar", "Exportar datos",
+            "ayuda", "Ayuda en línea (diccionario del sistema)");
+
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String op = Vista.param(req, "op");
         SesionAcceso s = Vista.sesion(req);
+        String archivo = ARCHIVO.get(op);
+        if (archivo != null) { // Archivo → Exportar datos y Ayuda → Ayuda en línea del menú
+            req.setAttribute("opcion", new ItemMenu("", archivo, null, op.equals("ayuda") ? "Ayuda" : "Archivo", true));
+            req.setAttribute("subsistema", "SGHM");
+            Vista.mostrar(req, resp, "frmconstruccion");
+            return;
+        }
         if (!AutenticacionBD.EN_CONSTRUCCION.contains(op) || !s.puede(op)) {
             resp.sendError(HttpServletResponse.SC_NOT_FOUND, "La opción no existe o no está habilitada para su perfil.");
             return;

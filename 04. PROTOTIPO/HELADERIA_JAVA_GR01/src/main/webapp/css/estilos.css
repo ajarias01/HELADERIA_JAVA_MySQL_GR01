@@ -22,34 +22,8 @@ body {
 a { color: var(--rosa-osc); }
 img { max-width: 100%; }
 
-/* ----- encabezado ----- */
-.barra {
-    background: linear-gradient(90deg, var(--rosa), #f08aa8);
-    color: var(--blanco); padding: .6rem 1.2rem;
-    display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.5rem;
-}
-.marca { font-weight: 800; font-size: 1.2rem; color: var(--blanco); text-decoration: none; letter-spacing: .3px; }
-.marca span { font-weight: 400; opacity: .9; }
-.usuario { margin-left: auto; display: flex; align-items: center; gap: .8rem; font-size: .92rem; }
-.usuario form { margin: 0; }
-.btn-salir { background: transparent; border: 1px solid rgba(255,255,255,.7); color: var(--blanco);
-    border-radius: 999px; padding: .25rem .8rem; cursor: pointer; }
-.btn-salir:hover { background: rgba(255,255,255,.15); }
-
-/* ----- menú por subsistema ----- */
-.menu { background: var(--blanco); border-bottom: 1px solid var(--borde); padding: 0 1rem;
-    display: flex; flex-wrap: wrap; gap: .2rem; }
-.menu details { position: relative; }
-.menu summary { list-style: none; cursor: pointer; padding: .7rem .9rem; font-weight: 600; color: var(--chocolate); }
-.menu summary::-webkit-details-marker { display: none; }
-.menu summary::after { content: " ▾"; font-size: .8em; }
-.menu details[open] summary { color: var(--rosa-osc); }
-.menu ul { position: absolute; z-index: 20; left: 0; top: 100%; min-width: 250px; margin: 0; padding: .4rem 0;
-    list-style: none; background: var(--blanco); border: 1px solid var(--borde); border-radius: 10px; box-shadow: var(--sombra); }
-.menu li a, .menu li span { display: block; padding: .45rem 1rem; text-decoration: none; color: var(--texto); }
-.menu li a:hover { background: #fdeef3; }
-.menu li span { color: #aaa2b0; cursor: default; }
-.menu li small { font-size: .72rem; }
+/* ----- menú SGHM (css/menu.css) centrado en las pantallas internas ----- */
+body > .menu-sghm { margin: 1rem auto 0; }
 
 /* ----- contenido ----- */
 main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem; }
@@ -130,14 +104,6 @@ table.datos td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .item-resumen .precio { margin-left: auto; font-weight: 700; }
 .anulado { background: #fdecea; color: var(--error); border-radius: 10px; padding: .6rem 1rem; font-weight: 700; margin-bottom: 1rem; }
 
-/* ----- inicio ----- */
-.accesos { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-.acceso { display: block; text-decoration: none; color: var(--texto); background: var(--blanco); border: 1px solid var(--borde);
-    border-radius: var(--radio); padding: 1rem; box-shadow: var(--sombra); }
-.acceso:hover { border-color: var(--rosa); }
-.acceso b { display: block; color: var(--chocolate); }
-.acceso.off { opacity: .55; box-shadow: none; }
-
 /* ----- lista doble (asignar usuarios a un perfil) ----- */
 .dual { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1rem; align-items: start; }
 .dual-col { border: 1px solid var(--borde); border-radius: var(--radio); background: #fffdfb; overflow: hidden; }
@@ -180,11 +146,6 @@ table.datos td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .arbol .raiz > summary { font-size: 1.05rem; color: var(--chocolate); }
 .arbol input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: var(--rosa); }
 
-/* ----- secciones del menú (tablas básicas / reportes / procesos) ----- */
-.menu li.cat { padding: .45rem 1rem .15rem; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
-    color: var(--rosa-osc); border-top: 1px solid var(--borde); margin-top: .25rem; }
-.menu li.cat:first-child { border-top: 0; margin-top: 0; }
-.menu li small { color: var(--gris); }
 h3.seccion { margin: .6rem 0 .5rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .5px; color: var(--rosa-osc); }
 tr.cat-fila td { background: #fdf1ea; font-weight: 700; color: var(--chocolate); font-size: .8rem; text-transform: uppercase; letter-spacing: .4px; }
 
@@ -204,7 +165,7 @@ tr.cat-fila td { background: #fdf1ea; font-weight: 700; color: var(--chocolate);
 footer { text-align: center; color: var(--gris); font-size: .8rem; padding: 2rem 1rem; }
 
 @media print {
-    .barra, .menu, .no-imprimir, footer { display: none !important; }
+    .no-imprimir, footer { display: none !important; }
     body { background: #fff; }
     .tarjeta { box-shadow: none; }
 }

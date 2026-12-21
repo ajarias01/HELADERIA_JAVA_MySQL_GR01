@@ -41,8 +41,8 @@ public class FiltroAcceso extends HttpFilter {
             Map.entry("/opciones", Set.of("3B4")),
             Map.entry("/departamentos", Set.of("1B1")),
             Map.entry("/cargos", Set.of("1B2")),
-            Map.entry("/persona", Set.of("1B3")),
-            Map.entry("/construccion", Set.of("1P1", "1R1", "3R1", "4P1")));
+            Map.entry("/persona", Set.of("1B3")));
+    // /construccion no va aquí: EnConstruccionServlet valida cada op con el perfil del usuario.
 
     /** RN-018: además de la opción, el usuario debe tener vigente el perfil ADMIN001. */
     private static final Set<String> SOLO_ADMINISTRADOR = Set.of("/usuarios", "/asignacion");

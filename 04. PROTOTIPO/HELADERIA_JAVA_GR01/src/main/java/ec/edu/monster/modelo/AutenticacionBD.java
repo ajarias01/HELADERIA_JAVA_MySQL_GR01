@@ -147,9 +147,14 @@ public class AutenticacionBD {
                 + "JOIN xeopc_opcio o ON o.XEOPC_CODIGO = x.XEOPC_CODIGO "
                 + "JOIN xesis_siste s ON s.XESIS_CODIGO = o.XESIS_CODIGO "
                 + "WHERE u.XEUSU_LOGIN = ? "
-                + "ORDER BY s.XESIS_CODIGO, FIELD(SUBSTRING(o.XEOPC_CODIGO, 2, 1), 'B', 'R', 'P'), o.XEOPC_CODIGO";
+                + "ORDER BY s.XESIS_CODIGO, FIELD(SUBSTRING(o.XEOPC_CODIGO, 2, 1), 'B', 'P', 'R'), o.XEOPC_CODIGO";
         Set<String> opciones = new LinkedHashSet<>();
         Map<String, List<ItemMenu>> menu = new LinkedHashMap<>();
+        // Todos los subsistemas, como en SIGH: los que quedan sin opciones se muestran bloqueados (🔒)
+        for (String sistema : ConexionBD.consultar(
+                "SELECT XESIS_DESCRI FROM xesis_siste ORDER BY XESIS_CODIGO", rs -> rs.getString(1))) {
+            menu.put(sistema, new ArrayList<>());
+        }
         for (String[] f : ConexionBD.consultar(sql,
                 rs -> new String[]{rs.getString(2), rs.getString(3), rs.getString(4)}, login)) {
             if (!admin && SOLO_ADMINISTRADOR.contains(f[1])) {
